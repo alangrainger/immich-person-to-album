@@ -15,7 +15,8 @@
           "albumId": "Another shared album ID",
           "personIds": ["Joe's person ID", "Anna's person ID"],
           "logic": "AND",
-          "noOtherPeople": true
+          "noOtherPeople": true,
+          "excludeTags": ["no-share"]
         }
       ]
     }

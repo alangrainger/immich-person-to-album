@@ -2,6 +2,7 @@ import { Link, LinkConfig, Config } from './types'
 import {
   addAssetsToAlbum,
   AssetResponseDto,
+  getAllTags,
   getMyUser,
   IdsFilter,
   removeAssetFromAlbum,
@@ -47,6 +48,7 @@ export class PersonToAlbum {
     // The logic makes no difference for one person, so it is only necessary for two or more
     const logic = config.logic ?? (personIds.length === 1 ? 'OR' : undefined)
     const excludePersonIds = config.excludePersonIds ?? []
+    const excludeTags = config.excludeTags ?? []
 
     if (!config.albumId) throw new Error('Invalid link: albumId is missing')
     if (!personIds.length) throw new Error('Invalid link: personIds is empty')
@@ -60,6 +62,8 @@ export class PersonToAlbum {
       personIds,
       logic,
       excludePersonIds,
+      excludeTags,
+      excludeTagIds: [],
       noOtherPeople: config.noOtherPeople === true,
       removeUnmatched: config.removeUnmatched === true
     }
@@ -70,10 +74,16 @@ export class PersonToAlbum {
     const link = this.normaliseLink(config)
     console.log(`Adding ${link.logic} of people ${link.personIds.join(', ')} to album ${link.albumId}`)
 
+    await this.resolveExcludeTags(link)
+
     const personIds: IdsFilter = link.logic === 'AND' ? { all: link.personIds } : { any: link.personIds }
     if (link.excludePersonIds.length) personIds.none = link.excludePersonIds
 
-    const assets = await this.searchAll({ personIds, albumIds: { none: [link.albumId] } }, link.noOtherPeople)
+    const assets = await this.searchAll({
+      personIds,
+      albumIds: { none: [link.albumId] },
+      ...(link.excludeTagIds.length ? { tagIds: { none: link.excludeTagIds } } : {})
+    }, link.noOtherPeople)
     const ids = this.applyNoOtherPeople(link, assets).map(x => x.id)
 
     for (let i = 0; i < ids.length; i += PAGE_SIZE) {
@@ -122,6 +132,7 @@ export class PersonToAlbum {
       try {
         // An invalid link throws here, and the album is then left as it is
         const links = configs.filter(x => x.albumId === albumId).map(x => this.normaliseLink(x))
+        for (const link of links) await this.resolveExcludeTags(link)
 
         /*
         A person ID stops matching when the person is merged or face recognition is reset.
@@ -167,7 +178,27 @@ export class PersonToAlbum {
       ? link.personIds.map(id => ({ personIds: { none: [id] } }))
       : [{ personIds: { none: link.personIds } }]
     if (link.excludePersonIds.length) branches.push({ personIds: { any: link.excludePersonIds } })
+    if (link.excludeTagIds.length) branches.push({ tagIds: { any: link.excludeTagIds } })
     return branches
+  }
+
+  /**
+   * Resolve the configured tag names/values to the IDs used by the current Immich user.
+   * Missing tags are logged as warnings; the other tags still apply.
+   */
+  async resolveExcludeTags (link: Link) {
+    if (!link.excludeTags.length) return
+    const tags = await getAllTags()
+    link.excludeTagIds = []
+    for (const name of link.excludeTags) {
+      const matches = tags.filter(tag => tag.name === name || tag.value === name)
+      if (!matches.length) {
+        console.log(` - Warning: tag "${name}" not found in Immich, ignoring it`)
+        continue
+      }
+      link.excludeTagIds.push(...matches.map(tag => tag.id))
+    }
+    link.excludeTagIds = [...new Set(link.excludeTagIds)]
   }
 
   /**
