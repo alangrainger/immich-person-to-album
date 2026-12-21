@@ -22,6 +22,8 @@ export interface LinkConfig {
   personId?: string;
   logic?: Logic;
   excludePersonIds?: string[];
+  /** Tag names (or values) whose assets are never added to the album. */
+  excludeTags?: string[];
   noOtherPeople?: boolean;
   removeUnmatched?: boolean;
 }
@@ -35,6 +37,9 @@ export interface Link {
   personIds: string[];
   logic: Logic;
   excludePersonIds: string[];
+  excludeTags: string[];
+  /** Resolved from excludeTags against the current Immich user's tags. */
+  excludeTagIds: string[];
   noOtherPeople: boolean;
   removeUnmatched: boolean;
 }

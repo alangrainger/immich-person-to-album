@@ -69,6 +69,7 @@ Alternatively, you can add the configuration inline in your `docker-compose.yml`
 | `personIds` | Yes | | A list of one or more person IDs. |
 | `logic` | With 2+ people | | `AND` needs every person in the photo. `OR` needs at least one of them. Required when `personIds` has more than one person. |
 | `excludePersonIds` | No | `[]` | Photos containing any of these people are not added. |
+| `excludeTags` | No | `[]` | Tag names (or full values); photos carrying any of these tags are not added. See below. |
 | `noOtherPeople` | No | `false` | When `true`, photos containing anyone not in `personIds` are not added. |
 | `removeUnmatched` | No | `false` | When `true`, photos that no longer match are removed from the album. See below. |
 | `description` | No | | Text shown in the log. |
@@ -77,6 +78,26 @@ Alternatively, you can add the configuration inline in your `docker-compose.yml`
 - You can point two links at the same album to combine different rules.
 - `noOtherPeople` only counts faces that have been assigned to a person. Unnamed faces and hidden people do not block a photo.
 - Photos are only ever added to an album, never removed, unless you set `removeUnmatched`.
+
+### Excluding photos by tag
+
+Set `excludeTags` to a list of Immich tag names (or full tag values, for example `parent/child`) that should never be
+added to the album:
+
+```json
+{
+  "albumId": "ZZZZZZZZZZ",
+  "personIds": ["YYYYYYYYYY"],
+  "excludeTags": ["no-share", "family/private"],
+  "removeUnmatched": true
+}
+```
+
+- Tags are resolved using the API key's own tag list. A tag name that does not exist in Immich is logged as a warning
+  and ignored; the remaining tags still apply.
+- The API key needs the `tag.read` permission in addition to `asset.read`.
+- With `removeUnmatched: true`, if you later add one of these tags to a photo that was already in the album, the photo
+  is removed on the next sync.
 
 ### Removing photos that no longer match
 
@@ -100,7 +121,7 @@ Set `"removeUnmatched": true` on a link to keep its album in sync. This is usefu
 4. Go to API Keys
 5. Click **New API Key**
 6. Give it a name
-7. Add the permissions of `asset.read` and `albumAsset.create` (plus `albumAsset.delete` and `user.read` if you use `removeUnmatched`)
+7. Add the permissions of `asset.read` and `albumAsset.create` (plus `tag.read` if you use `excludeTags`, and `albumAsset.delete` and `user.read` if you use `removeUnmatched`)
 8. Click **Create**
 9. Copy the new API key and put it in your config file 
 
