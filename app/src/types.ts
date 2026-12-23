@@ -24,6 +24,10 @@ export interface LinkConfig {
   excludePersonIds?: string[];
   noOtherPeople?: boolean;
   removeUnmatched?: boolean;
+  /** Only assets taken on or after this date (ISO 8601) */
+  takenAfter?: string;
+  /** Only assets taken before this date (ISO 8601) */
+  takenBefore?: string;
 }
 
 /**
@@ -37,4 +41,7 @@ export interface Link {
   excludePersonIds: string[];
   noOtherPeople: boolean;
   removeUnmatched: boolean;
+  /** Dates in the UTC format that the Immich API expects */
+  takenAfter?: string;
+  takenBefore?: string;
 }

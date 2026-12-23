@@ -61,8 +61,20 @@ export class PersonToAlbum {
       logic,
       excludePersonIds,
       noOtherPeople: config.noOtherPeople === true,
-      removeUnmatched: config.removeUnmatched === true
+      removeUnmatched: config.removeUnmatched === true,
+      takenAfter: this.normaliseDate('takenAfter', config.takenAfter),
+      takenBefore: this.normaliseDate('takenBefore', config.takenBefore)
     }
+  }
+
+  /**
+   * Convert a config date to the format that the Immich API expects. Throws if the date is invalid.
+   */
+  normaliseDate (field: string, value?: string) {
+    if (value === undefined) return undefined
+    const date = new Date(value)
+    if (isNaN(date.getTime())) throw new Error(`Invalid link: ${field} is not a valid date: ${value}`)
+    return date.toISOString()
   }
 
   async processLink (config: LinkConfig) {
@@ -73,7 +85,10 @@ export class PersonToAlbum {
     const personIds: IdsFilter = link.logic === 'AND' ? { all: link.personIds } : { any: link.personIds }
     if (link.excludePersonIds.length) personIds.none = link.excludePersonIds
 
-    const assets = await this.searchAll({ personIds, albumIds: { none: [link.albumId] } }, link.noOtherPeople)
+    const filter: SearchFilter = { personIds, albumIds: { none: [link.albumId] } }
+    if (link.takenAfter || link.takenBefore) filter.takenAt = { gte: link.takenAfter, lt: link.takenBefore }
+
+    const assets = await this.searchAll(filter, link.noOtherPeople)
     const ids = this.applyNoOtherPeople(link, assets).map(x => x.id)
 
     for (let i = 0; i < ids.length; i += PAGE_SIZE) {
@@ -167,6 +182,8 @@ export class PersonToAlbum {
       ? link.personIds.map(id => ({ personIds: { none: [id] } }))
       : [{ personIds: { none: link.personIds } }]
     if (link.excludePersonIds.length) branches.push({ personIds: { any: link.excludePersonIds } })
+    if (link.takenAfter) branches.push({ takenAt: { lt: link.takenAfter } })
+    if (link.takenBefore) branches.push({ takenAt: { gte: link.takenBefore } })
     return branches
   }
 

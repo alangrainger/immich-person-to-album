@@ -70,6 +70,8 @@ Alternatively, you can add the configuration inline in your `docker-compose.yml`
 | `logic` | With 2+ people | | `AND` needs every person in the photo. `OR` needs at least one of them. Required when `personIds` has more than one person. |
 | `excludePersonIds` | No | `[]` | Photos containing any of these people are not added. |
 | `noOtherPeople` | No | `false` | When `true`, photos containing anyone not in `personIds` are not added. |
+| `takenAfter` | No | | Only add photos taken on or after this date, for example `2015-02-03T00:00:00+01:00`. |
+| `takenBefore` | No | | Only add photos taken before this date. |
 | `removeUnmatched` | No | `false` | When `true`, photos that no longer match are removed from the album. See below. |
 | `description` | No | | Text shown in the log. |
 
